@@ -118,12 +118,32 @@ export const MODULOS = [
   },
 ];
 const all = MODULOS.map((m) => m.name);
-export const PERMISOS_POR_ROL = Object.fromEntries(
-  ROLES.map((r) => [
-    r.id,
-    r.id === "asociado" ? ["Dashboard", "MenuSemanal", "Proyecto"] : all,
-  ]),
-);
+export const PERMISOS_POR_ROL = {
+  administracion: all,
+  tesorero: ["LibroCaja", "Suscripciones", "Informe", "Proyecto"],
+  distribucion: ["Pedidos", "Entregas", "MenuSemanal", "Proyecto"],
+  secretario: ["Asociados", "Tareas", "Actas", "Proyecto"],
+  asociado: ["Dashboard", "MenuSemanal", "Proyecto"],
+  docente_asesor: ["Dashboard", "MenuSemanal", "Tareas", "Actas", "Informe", "Proyecto"],
+  director: ["Dashboard", "Informe", "Proyecto"],
+};
+export const inicioPorRol = (rol) => PERMISOS_POR_ROL[rol]?.[0];
+// Incluye referencias necesarias para formularios, no módulos adicionales.
+const lectura = {
+  usuarios: ["administracion", "tesorero", "secretario", "docente_asesor"],
+  asociados: ["administracion", "tesorero", "distribucion", "secretario"],
+  suscripciones: ["administracion", "tesorero", "distribucion"],
+  pedidos: ["administracion", "distribucion"],
+  entregas: ["administracion", "distribucion"],
+  libro_caja: ["administracion", "tesorero"],
+  tareas: ["administracion", "secretario", "docente_asesor"],
+  actas: ["administracion", "secretario", "docente_asesor"],
+  menu_semanal: ["administracion", "distribucion", "asociado", "docente_asesor"],
+  tipos_vianda: ["administracion", "distribucion", "asociado", "docente_asesor"],
+  cargos: ["administracion", "secretario"],
+  comisiones: ["administracion", "secretario", "docente_asesor"],
+};
+export const puedeLeerTabla = (rol, tabla) => lectura[tabla]?.includes(rol) || false;
 const escritura = {
   administracion: [
     "Asociados",

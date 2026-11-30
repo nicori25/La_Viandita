@@ -4,7 +4,7 @@ import {
   createWebHashHistory,
 } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
-import { MODULOS, puedeAcceder } from "@/utils/roles";
+import { MODULOS, puedeAcceder, inicioPorRol } from "@/utils/roles";
 import { modules } from "@/data/modules";
 const pages = {
   Dashboard: () => import("@/views/DashboardView.vue"),
@@ -55,7 +55,7 @@ router.beforeEach((to) => {
   if (to.name === "Login") return auth.isAuthenticated ? "/" : true;
   if (!auth.isAuthenticated)
     return { path: "/login", query: { redirect: to.fullPath } };
-  if (!puedeAcceder(auth.role, to.name)) return "/";
+  if (!puedeAcceder(auth.role, to.name)) return { name: inicioPorRol(auth.role), replace: true };
 });
 router.afterEach((to) => {
   document.title = `${to.meta.title || "Ingreso"} · La Viandita`;

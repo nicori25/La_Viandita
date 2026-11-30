@@ -130,7 +130,7 @@ async function load() {
       ...config.value.fields.filter((f) => f.table).map((f) => f.table),
     ]);
     // Resolver nombres de los vínculos sin mostrar identificadores técnicos.
-    if (["Pedidos", "Entregas", "Suscripciones"].includes(props.moduleName))
+    if (["Pedidos", "Entregas"].includes(props.moduleName))
       [
         "asociados",
         "suscripciones",

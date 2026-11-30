@@ -3,7 +3,7 @@ import { supabase, supabaseConfigurado } from "./supabase";
 import * as seed from "@/data/mockData";
 import { modules } from "@/data/modules";
 import { useAuthStore } from "@/stores/auth";
-import { puedeEditar, puedeAcceder } from "@/utils/roles";
+import { puedeEditar, puedeAcceder, puedeLeerTabla } from "@/utils/roles";
 export const STORAGE_KEY = "viandita-data-v1";
 const seedKeys = {
   usuarios: "USUARIOS_MOCK",
@@ -118,12 +118,8 @@ function permiso(tabla, write = false) {
   if (!auth.isAuthenticated) throw Error("Iniciá sesión para continuar.");
   if (write && !puedeEditar(auth.role, modulo[tabla]))
     throw Error("Tu rol no puede modificar este registro.");
-  if (
-    !write &&
-    auth.role === "asociado" &&
-    !["menu_semanal", "tipos_vianda", "comisiones", "cargos"].includes(tabla)
-  )
-    throw Error("Tu rol solo puede consultar información general.");
+  if (!write && !puedeLeerTabla(auth.role, tabla))
+    throw Error("Tu rol no puede consultar esta información.");
   if (!seedKeys[tabla]) throw Error("Registro no válido.");
 }
 function commit(next) {
@@ -218,7 +214,8 @@ export function restablecerDatos() {
   importarDatos({ version: 1, data: initial() });
 }
 export async function obtenerResumen(desde, hasta) {
-  if (!useAuthStore().isAuthenticated) throw Error("Iniciá sesión.");
+  const auth = useAuthStore();
+  if (!auth.isAuthenticated || !(puedeAcceder(auth.role, "Dashboard") || puedeAcceder(auth.role, "Informe"))) throw Error("Sin permiso para consultar indicadores.");
   if (!supabaseConfigurado()) {
     if (storageError) throw Error(storageError);
     return resumenDeDatos(dbMock, desde, hasta);

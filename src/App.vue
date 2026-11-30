@@ -55,7 +55,7 @@ async function logout() {
       /></RouterLink>
       <div class="sidebar-context">
         <span class="context-avatar">LV</span
-        ><span>Nuestro espacio<small>Gestión de la cooperativa</small></span
+        ><span>{{ nombreRol(auth.role) }}<small>Gestión de la cooperativa</small></span
         ><Icon name="ChevronDown" :size="15" />
       </div>
       <nav>

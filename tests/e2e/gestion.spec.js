@@ -253,10 +253,9 @@ test("restauración válida persiste tras recarga y la consulta interna no habil
     .click();
   await page.getByRole("radio", { name: "Tesorero", exact: true }).check();
   await page.getByRole("button", { name: "Ingresar al sistema" }).click();
-  await go(page, "Asociados");
-  await expect(
-    page.getByRole("button", { name: "Nuevo asociado" }),
-  ).toHaveCount(0);
+  await expect(page.locator("aside").getByRole("link", { name: "Asociados", exact: true })).toHaveCount(0);
+  await page.goto("/asociados");
+  await expect(page).toHaveURL("/libro-caja");
   const message = await page.evaluate(async () => {
     const db = await import("/src/services/db.js");
     try {

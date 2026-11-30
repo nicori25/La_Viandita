@@ -2,7 +2,7 @@
 import BrandLogo from "@/components/BrandLogo.vue";
 import { computed } from "vue";
 import { useAuthStore } from "@/stores/auth";
-import { puedeAcceder } from "@/utils/roles";
+import { puedeAcceder, nombreRol } from "@/utils/roles";
 import { useAnalytics } from "@/composables/useAnalytics";
 import { moneda, fecha } from "@/utils/format";
 import PeriodFilter from "@/components/PeriodFilter.vue";
@@ -50,7 +50,7 @@ const shortcuts = computed(() =>
   <section class="page-stack">
     <div class="page-heading">
       <div>
-        <div class="eyebrow">PANORAMA GENERAL</div>
+        <div class="eyebrow">{{ nombreRol(auth.role).toUpperCase() }} · PANORAMA GENERAL</div>
         <h1>Así va nuestra cooperativa</h1>
         <p class="muted">
           Los datos nos ayudan a organizarnos y a tomar mejores decisiones.
@@ -159,7 +159,7 @@ const shortcuts = computed(() =>
               ><span class="shortcut-icon"><Icon :name="item.icon" /></span
               ><span>{{ item.label }}</span
               ><Icon name="ArrowRight" :size="17" /></RouterLink
-            ><RouterLink v-if="!shortcuts.length" to="/menu-semanal"
+            ><RouterLink v-if="!shortcuts.length && puedeAcceder(auth.role, 'MenuSemanal')" to="/menu-semanal"
               ><Icon name="Utensils" />Consultar el menú
               <Icon name="ArrowRight"
             /></RouterLink>

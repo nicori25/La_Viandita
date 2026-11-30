@@ -13,8 +13,8 @@ const auth = useAuthStore(),
   error = ref("");
 async function save() {
   error.value = "";
-  if (password.value.length < 12) {
-    error.value = "Usá al menos 12 caracteres.";
+  if (password.value.length < 6) {
+    error.value = "Usá al menos 6 caracteres.";
     return;
   }
   if (password.value !== repeat.value) {
@@ -45,9 +45,9 @@ async function save() {
       /></RouterLink>
       <span class="eyebrow">RECUPERACIÓN DE CUENTA</span>
       <h1>Elegí una nueva contraseña</h1>
-      <template v-if="auth.user && auth.usingSupabase"
+      <template v-if="auth.user && auth.usingSupabase && auth.recovering"
         ><p class="muted mt-3">
-          Usá una contraseña de al menos 12 caracteres que no uses en otros
+          Usá una contraseña de al menos 6 caracteres que no uses en otros
           sitios.
         </p>
         <form class="login-form" @submit.prevent="save">
@@ -58,7 +58,7 @@ async function save() {
             :type="visible ? 'text' : 'password'"
             class="input"
             autocomplete="new-password"
-            minlength="12"
+            minlength="6"
             required
           /><label for="repeat-password" class="label mt-4"
             >Repetir contraseña</label

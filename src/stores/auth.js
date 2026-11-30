@@ -84,6 +84,7 @@ export const useAuthStore = defineStore("auth", {
         throw Error(
           "La cuenta no tiene un perfil habilitado. Consultá al responsable.",
         );
+      if (this.user?.id !== id) return;
       this.role = data.rol;
       this.userName = data.nombre;
     },
@@ -144,8 +145,10 @@ export const useAuthStore = defineStore("auth", {
       if (error) throw error;
     },
     async cambiarPassword(password) {
-      if (!this.usingSupabase || !this.user)
+      if (!this.usingSupabase || !this.user || !this.recovering)
         throw Error("El enlace venció. Solicitá uno nuevo desde el ingreso.");
+      if (typeof password !== "string" || password.length < 6)
+        throw Error("Usá al menos 6 caracteres.");
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
       this.recovering = false;

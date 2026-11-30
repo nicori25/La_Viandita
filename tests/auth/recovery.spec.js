@@ -88,16 +88,16 @@ test("el enlace abre el formulario y confirma la contraseña, incluso al recarga
   ).toBeVisible();
   await page
     .getByLabel("Nueva contraseña", { exact: true })
-    .fill("Clave ficticia 1234");
+    .fill("Abc123");
   await page.getByLabel("Repetir contraseña").fill("otra clave diferente");
   await page.getByRole("button", { name: "Guardar nueva contraseña" }).click();
   await expect(page.getByRole("alert")).toContainText("no coinciden");
   expect(changed).toBe(null);
-  await page.getByLabel("Repetir contraseña").fill("Clave ficticia 1234");
+  await page.getByLabel("Repetir contraseña").fill("Abc123");
   await page.getByRole("button", { name: "Guardar nueva contraseña" }).click();
   await expect(page.getByRole("status")).toContainText(
     "Contraseña actualizada",
   );
-  expect(changed.password).toBe("Clave ficticia 1234");
+  expect(changed.password).toBe("Abc123");
   await expect(page.getByLabel("Contraseña", { exact: true })).toBeVisible();
 });
