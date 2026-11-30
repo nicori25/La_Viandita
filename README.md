@@ -69,7 +69,7 @@ Sin denominador, se muestra **No calculable**, no cero. El filtro afecta las cua
 
 ## Roles
 
-Administración escribe en todos los módulos; Tesorero en suscripciones y caja; Distribución en pedidos y entregas; Secretario en asociados, tareas y actas. Los roles internos y de supervisión pueden consultar la gestión y el seguimiento. Asociado consulta solo indicadores agregados, menú y proyecto. La ruta y el servicio local comprueban permisos; la protección real remota requiere RLS de Supabase.
+Administración escribe en todos los módulos; Tesorero en suscripciones y caja; Distribución en pedidos y entregas; Secretario en asociados, tareas y actas. Cada rol tiene un menú limitado y una pantalla inicial según su responsabilidad. Ver [CAMBIOS_ROLES.md](CAMBIOS_ROLES.md) y ejecutar `sql/upgrade_roles.sql` después de las migraciones originales. Asociado consulta solo indicadores agregados, menú y proyecto. La ruta y el servicio local comprueban permisos; la protección real remota requiere RLS de Supabase.
 
 ## Supabase configurado
 
