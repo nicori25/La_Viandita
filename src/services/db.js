@@ -42,17 +42,36 @@ const normalize = (data) => ({
 });
 let dbMock = normalize(initial());
 export let storageError = "";
-try {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    const parsed = JSON.parse(saved);
-    validateBackup(parsed);
-    dbMock = normalize(parsed.data);
+let lastSaved;
+function refreshLocalData() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === lastSaved && !storageError) return;
+    if (saved === null) {
+      dbMock = normalize(initial());
+    } else {
+      const parsed = JSON.parse(saved);
+      validateBackup(parsed);
+      dbMock = normalize(parsed.data);
+    }
+    lastSaved = saved;
+    storageError = "";
+  } catch {
+    storageError =
+      "No se pudieron leer los datos locales. Exportá una copia de recuperación antes de restablecerlos en Datos y respaldo.";
   }
-} catch {
-  storageError =
-    "No se pudieron leer los datos locales. Exportá una copia de recuperación antes de restablecerlos en Datos y respaldo.";
 }
+function readLocalData() {
+  refreshLocalData();
+  if (storageError) throw Error(storageError);
+  return dbMock;
+}
+function withLocalWrite(operation) {
+  return navigator.locks
+    ? navigator.locks.request(STORAGE_KEY, operation)
+    : operation();
+}
+refreshLocalData();
 export function validateBackup(value) {
   if (
     value?.version !== 1 ||
@@ -125,10 +144,9 @@ function permiso(tabla, write = false) {
 function commit(next) {
   if (storageError) throw Error(storageError);
   try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ version: 1, data: next }),
-    );
+    const saved = JSON.stringify({ version: 1, data: next });
+    localStorage.setItem(STORAGE_KEY, saved);
+    lastSaved = saved;
     dbMock = next;
     window.dispatchEvent(new Event("viandita-data"));
   } catch (e) {
@@ -140,10 +158,9 @@ function commit(next) {
 export async function obtenerTodos(tabla, filtros = {}) {
   permiso(tabla);
   if (!supabaseConfigurado()) {
-    if (storageError) throw Error(storageError);
     return {
       data: structuredClone(
-        dbMock[tabla].filter((r) =>
+        readLocalData()[tabla].filter((r) =>
           Object.entries(filtros).every(([k, v]) => r[k] === v),
         ),
       ),
@@ -161,15 +178,17 @@ export async function insertar(tabla, registro) {
   permiso(tabla, true);
   if (supabaseConfigurado())
     return await supabase.from(tabla).insert(registro).select().single();
-  const next = structuredClone(dbMock);
-  const nuevo = {
-    ...registro,
-    id: crypto.randomUUID(),
-    creado_en: new Date().toISOString(),
-  };
-  next[tabla].unshift(nuevo);
-  commit(next);
-  return { data: nuevo, error: null };
+  return withLocalWrite(() => {
+    const next = structuredClone(readLocalData());
+    const nuevo = {
+      ...registro,
+      id: crypto.randomUUID(),
+      creado_en: new Date().toISOString(),
+    };
+    next[tabla].unshift(nuevo);
+    commit(next);
+    return { data: nuevo, error: null };
+  });
 }
 export async function actualizar(tabla, id, cambios) {
   permiso(tabla, true);
@@ -180,15 +199,18 @@ export async function actualizar(tabla, id, cambios) {
       .eq("id", id)
       .select()
       .single();
-  const next = structuredClone(dbMock);
-  const idx = next[tabla].findIndex((r) => r.id === id);
-  if (idx < 0) throw Error("No se encontró el registro.");
-  next[tabla][idx] = { ...next[tabla][idx], ...cambios, id };
-  commit(next);
-  return { data: next[tabla][idx], error: null };
+  return withLocalWrite(() => {
+    const next = structuredClone(readLocalData());
+    const idx = next[tabla].findIndex((r) => r.id === id);
+    if (idx < 0) throw Error("No se encontró el registro.");
+    next[tabla][idx] = { ...next[tabla][idx], ...cambios, id };
+    commit(next);
+    return { data: next[tabla][idx], error: null };
+  });
 }
 export function exportarDatos() {
   if (!puedeAcceder(useAuthStore().role, "Datos")) throw Error("Sin permiso.");
+  refreshLocalData();
   return storageError
     ? localStorage.getItem(STORAGE_KEY)
     : JSON.stringify(
@@ -201,24 +223,25 @@ export function importarDatos(value) {
   if (supabaseConfigurado() || !puedeEditar(useAuthStore().role, "Datos"))
     throw Error("Solo Administración puede restaurar datos locales.");
   validateBackup(value);
-  const previous = storageError;
-  storageError = "";
-  try {
-    commit(normalize(value.data));
-  } catch (e) {
-    storageError = previous;
-    throw e;
-  }
+  return withLocalWrite(() => {
+    const previous = storageError;
+    storageError = "";
+    try {
+      commit(normalize(value.data));
+    } catch (e) {
+      storageError = previous;
+      throw e;
+    }
+  });
 }
 export function restablecerDatos() {
-  importarDatos({ version: 1, data: initial() });
+  return importarDatos({ version: 1, data: initial() });
 }
 export async function obtenerResumen(desde, hasta) {
   const auth = useAuthStore();
   if (!auth.isAuthenticated || !(puedeAcceder(auth.role, "Dashboard") || puedeAcceder(auth.role, "Informe"))) throw Error("Sin permiso para consultar indicadores.");
   if (!supabaseConfigurado()) {
-    if (storageError) throw Error(storageError);
-    return resumenDeDatos(dbMock, desde, hasta);
+    return resumenDeDatos(readLocalData(), desde, hasta);
   }
   const { data, error } = await supabase.rpc("resumen_periodo", {
     desde,

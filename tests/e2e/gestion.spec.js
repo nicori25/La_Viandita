@@ -309,3 +309,61 @@ test("menú, tareas y actas guardan y validan sus datos propios", async ({
   await page.getByRole("searchbox").fill("Acta de prueba");
   await expect(page.locator("tbody tr")).toHaveCount(1);
 });
+
+test("las altas en dos pestañas se conservan aunque se guarden juntas", async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  await login(page);
+  await login(other);
+  for (const [tab, name] of [[page, "Primera pestaña"], [other, "Segunda pestaña"]]) {
+    await go(tab, "Asociados");
+    await tab.getByRole("button", { name: "Nuevo asociado", exact: true }).click();
+    await tab.locator("#field-nombre").fill(name);
+    await tab.locator("#field-apellido").fill("Prueba");
+  }
+  await Promise.all([page, other].map(async (tab) => {
+    await tab.getByRole("button", { name: "Guardar registro" }).click();
+    await expect(tab.getByRole("dialog")).not.toBeVisible();
+  }));
+  await page.reload();
+  await expect(page.locator("tbody")).toContainText("Primera pestaña");
+  await expect(page.locator("tbody")).toContainText("Segunda pestaña");
+});
+
+test("Libro de caja conserva los centavos en la tabla y en el CSV", async ({ page }) => {
+  await login(page);
+  await go(page, "Libro de caja");
+  await page.getByRole("button", { name: "Nuevo movimiento", exact: true }).click();
+  await page.locator("#field-monto").fill("1234.56");
+  await page.locator("#field-concepto").fill("Movimiento con centavos");
+  await page.getByRole("button", { name: "Guardar registro" }).click();
+  const row = page.getByRole("row").filter({ hasText: "Movimiento con centavos" });
+  await expect(row).toContainText("1.234,56");
+
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exportar CSV" }).click();
+  const stream = await (await downloaded).createReadStream();
+  stream.setEncoding("utf8");
+  let csv = "";
+  for await (const chunk of stream) csv += chunk;
+  const exported = csv.split("\r\n").find((line) => line.includes("Movimiento con centavos"));
+  expect(exported).toContain("1.234,56");
+});
+
+test("un precio vacío se rechaza y un cero explícito se guarda", async ({ page }) => {
+  await login(page);
+  await go(page, "Menú semanal");
+  await page.getByRole("button", { name: "Nuevo menú", exact: true }).click();
+  await page.locator("#field-semana").fill("Semana de prueba");
+  await page.locator("#field-tipo_vianda_id").selectOption({ index: 1 });
+  await page.locator("#field-precio").fill("");
+  await page.getByRole("button", { name: "Guardar registro" }).click();
+  await expect(page.getByRole("alert")).toContainText("Completá precio por vianda");
+
+  await page.locator("#field-precio").fill("0");
+  await page.getByRole("button", { name: "Guardar registro" }).click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "Semana de prueba" })).toContainText(/\$\s*0/);
+});

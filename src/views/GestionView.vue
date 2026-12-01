@@ -187,6 +187,7 @@ function validate(payload, exclude = editing.value) {
       throw Error(`Completá ${f.label.toLowerCase()}.`);
     if (
       f.type === "number" &&
+      v !== null &&
       (!Number.isFinite(Number(v)) ||
         Number(v) < (f.min ?? 0) ||
         (f.max && Number(v) > f.max) ||
@@ -283,14 +284,13 @@ async function save() {
   formError.value = "";
   try {
     const payload = Object.fromEntries(
-      config.value.fields.map((f) => [
-        f.key,
-        f.type === "number"
-          ? Number(form.value[f.key])
-          : f.type === "boolean"
-            ? !!form.value[f.key]
-            : String(form.value[f.key] ?? "").trim() || null,
-      ]),
+      config.value.fields.map((f) => {
+        const value = form.value[f.key];
+        if (f.type === "boolean") return [f.key, !!value];
+        const text = String(value ?? "").trim();
+        if (!text) return [f.key, null];
+        return [f.key, f.type === "number" ? Number(text) : text];
+      }),
     );
     if (props.moduleName === "Tareas" && !payload.cumplida)
       payload.fecha_cumplimiento = null;

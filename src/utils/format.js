@@ -6,7 +6,8 @@ export const moneda = (v) =>
   new Intl.NumberFormat("es-AR", {
     style: "currency",
     currency: "ARS",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(Number(v) || 0);
 export const fecha = (v) =>
   v ? new Date(v.slice(0, 10) + "T12:00:00").toLocaleDateString("es-AR") : "—";

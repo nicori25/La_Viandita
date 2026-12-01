@@ -14,6 +14,7 @@ const auth = useAuthStore(),
   message = ref(""),
   error = ref(""),
   pending = ref(null),
+  saving = ref(false),
   file = ref(null),
   storageIssue = ref(storageError);
 const editable = computed(() => puedeEditar(auth.role, "Datos"));
@@ -50,10 +51,12 @@ async function selected(event) {
     event.target.value = "";
   }
 }
-function confirm() {
+async function confirm() {
+  if (saving.value) return;
+  saving.value = true;
   try {
-    if (pending.value === "reset") restablecerDatos();
-    else importarDatos(file.value);
+    if (pending.value === "reset") await restablecerDatos();
+    else await importarDatos(file.value);
     storageIssue.value = "";
     message.value = "Datos locales actualizados correctamente.";
     error.value = "";
@@ -62,6 +65,7 @@ function confirm() {
   } finally {
     pending.value = null;
     file.value = null;
+    saving.value = false;
   }
 }
 </script>
@@ -175,6 +179,7 @@ function confirm() {
     </article>
     <ConfirmDialog
       :abierto="!!pending"
+      :ocupado="saving"
       :titulo="
         pending === 'reset'
           ? 'Restablecer la demostración'
